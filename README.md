@@ -169,7 +169,7 @@ if len(pcs) > 0 {
 }
 ```
 
-`Callers` returns frames in innermost-first order (closest to the leaf at index 0), matches the `runtime.Callers` convention, allocates exactly one slice, and stops at the first non-werr link in the chain. It reports only wrap sites werr captured itself — for a recovered panic's own stack, use `panics.As(err).StackTrace()`.
+`Callers` returns frames in innermost-first order (closest to the leaf at index 0), matches the `runtime.Callers` convention, allocates exactly one slice, and stops at the first link that holds no werr frame. It follows `errors.Join` (and multi-`%w` `fmt.Errorf`) below a werr frame into the first branch that holds one, so `werr.Wrap(errors.Join(sentinel, cause))` keeps the frames of `cause`. It reports only wrap sites werr captured itself — for a recovered panic's own stack, use `panics.As(err).StackTrace()`.
 
 ### Custom formatters
 

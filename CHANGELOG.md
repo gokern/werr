@@ -3,6 +3,28 @@
 Notable changes to `werr`. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- **[`EveryLeaf`](https://pkg.go.dev/github.com/gokern/werr/v2#EveryLeaf)**
+  reports whether every leaf of an error tree satisfies a predicate. It is
+  false for a nil error, skips nil branches of a multi-error, and returns
+  false for a tree deeper than 64 levels rather than recursing without end.
+
+### Changed
+
+- **`Walk`, `Frames`, `Callers` and `StackTrace` follow `errors.Join` and
+  multi-`%w` `fmt.Errorf`** below a werr frame into the first branch, in
+  pre-order, that holds a `*werr.Error`. `werr.Wrap(errors.Join(sentinel,
+  cause))` now keeps the frames of `cause`; before, they stopped at the join.
+  Other branches are not visited, a join at the head of the error is not
+  followed, and `Error()` formatting is unchanged.
+- **`Walk` returns the end of the followed path.** When `Walk` follows a join into a
+  branch and runs to completion, it returns that branch's first non-werr error (the
+  cause) instead of the join it used to stop at. A join with no werr frame in any branch
+  is still returned as is. `StripAll` is unchanged and still stops at a join.
+
 ## 2.0.0 — 2026-08-18
 
 Panic recovery leaves werr and moves to
