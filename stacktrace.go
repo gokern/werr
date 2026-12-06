@@ -22,10 +22,11 @@ package werr
 // Returns nil if err is nil or its outermost link is not a *Error.
 // Allocates one slice, sized to the surviving frames.
 //
-// A typed-nil *Error anywhere in the chain (head or interior) ends the
-// walk: we break before dereferencing. Real wrap chains never produce
-// typed-nil interior links, but reflection callers like sentry-go can
-// hand us a typed-nil receiver, and the same check covers both.
+// A typed-nil *Error at the head or as the direct link under a frame ends
+// the walk: we break before dereferencing. Inside a multi-error a typed-nil
+// branch is skipped and the search continues with the next one. Real wrap
+// chains never produce typed-nil links, but reflection callers like
+// sentry-go can hand us a typed-nil receiver, and the same check covers it.
 func Callers(err error) []uintptr {
 	// Two-pass on purpose: count first to size the slice exactly, then
 	// fill from the tail so outermost-first chain order flips into

@@ -156,8 +156,12 @@ func TestEveryLeaf(t *testing.T) {
 		"join all match":     {werr.Wrap(errors.Join(io.EOF, wrapAt(io.EOF, "c"))), isEOF, true},
 		"join one rejects":   {werr.Wrap(errors.Join(io.EOF, errSentinel)), isEOF, false},
 		"nil branches":       {errors.Join(nil, io.EOF, nil), isEOF, true},
-		"typed nil leaf":     {errors.Join(io.EOF, typedNil), isEOF, false},
-		"join inside join":   {errors.Join(errors.Join(io.EOF, io.EOF), io.EOF), isEOF, true},
+		"typed nil leaf": {
+			errors.Join(io.EOF, typedNil),
+			func(error) bool { return true },
+			false,
+		},
+		"join inside join": {errors.Join(errors.Join(io.EOF, io.EOF), io.EOF), isEOF, true},
 	}
 
 	for name, tc := range tests {
@@ -229,3 +233,19 @@ type cycle struct{ next []error }
 
 func (*cycle) Error() string     { return "cycle" }
 func (c *cycle) Unwrap() []error { return c.next }
+
+func TestWalk_wideSharedTreeIsBounded(t *testing.T) {
+	t.Parallel()
+
+	// Each level holds the previous one twice, so the paths double per level
+	// while the tree stays shallow. Without a node cap this is 2^60 visits.
+	shared := errSentinel
+	for range 60 {
+		shared = errors.Join(shared, shared)
+	}
+
+	err := wrapAt(shared, topMsg)
+
+	require.Equal(t, []string{topMsg}, messages(err))
+	require.False(t, werr.EveryLeaf(err, func(error) bool { return true }))
+}

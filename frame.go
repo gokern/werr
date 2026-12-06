@@ -48,13 +48,15 @@ func frameOf(err *Error) Frame {
 // The return value depends on how iteration ended:
 //
 //   - Ran to completion: returns the leaf (the first non-werr error on
-//     the followed path, the "root cause" being wrapped). When the last
-//     frame wraps a multi-error with no werr.Error in any branch, that
-//     multi-error is the leaf.
+//     the followed path, the "root cause" being wrapped). When Walk followed
+//     a multi-error into a branch, the leaf is the end of that branch, not
+//     the multi-error. When the last frame wraps a multi-error with no
+//     werr.Error in any branch, that multi-error is the leaf.
 //   - Stopped early (fn returned false): returns the error directly under
 //     the frame fn rejected. That error may itself still be a *werr.Error.
 //
-// To always get the leaf, keep returning true (or use [StripAll]).
+// To always get the leaf, keep returning true. [StripAll] is not equivalent
+// below a multi-error: it stops at the join, where Walk follows it.
 //
 // Walk performs no heap allocations. If err is nil, returns nil.
 //

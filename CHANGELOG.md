@@ -20,6 +20,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   cause))` now keeps the frames of `cause`; before, they stopped at the join.
   Other branches are not visited, a join at the head of the error is not
   followed, and `Error()` formatting is unchanged.
+- **`Walk` returns the end of the followed path.** When `Walk` follows a join into a
+  branch and runs to completion, it returns that branch's first non-werr error (the
+  cause) instead of the join it used to stop at. A join with no werr frame in any branch
+  is still returned as is. `StripAll` is unchanged and still stops at a join.
 
 ## 2.0.0 — 2026-08-18
 

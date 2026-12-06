@@ -6,6 +6,11 @@ package werr
 // off instead of recursing without end.
 const maxDepth = 64
 
+// maxNodes bounds how many errors one search or leaf check visits, so a
+// shared-branch tree whose paths multiply cannot run for ever within
+// maxDepth.
+const maxNodes = 4096
+
 // multiUnwrapper is the interface of errors.Join and of fmt.Errorf with
 // several %w verbs.
 type multiUnwrapper interface{ Unwrap() []error }
@@ -19,16 +24,23 @@ func nextWrap(err error) *Error {
 		return we
 	}
 
-	return firstBranchWrap(err, 0)
+	budget := maxNodes
+
+	return firstBranchWrap(err, 0, &budget)
 }
 
-func firstBranchWrap(err error, depth int) *Error {
+func firstBranchWrap(err error, depth int, budget *int) *Error {
 	multi, ok := err.(multiUnwrapper)
 	if !ok || depth >= maxDepth {
 		return nil
 	}
 
 	for _, child := range multi.Unwrap() {
+		*budget--
+		if *budget < 0 {
+			return nil
+		}
+
 		if we, isWrap := child.(*Error); isWrap { //nolint:errorlint
 			if we != nil {
 				return we
@@ -37,7 +49,7 @@ func firstBranchWrap(err error, depth int) *Error {
 			continue
 		}
 
-		we := firstBranchWrap(child, depth+1)
+		we := firstBranchWrap(child, depth+1, budget)
 		if we != nil {
 			return we
 		}
@@ -53,9 +65,10 @@ func firstBranchWrap(err error, depth int) *Error {
 // fmt.Errorf("%w") wrappers and errors.Join nodes are not leaves; the check
 // descends through them.
 //
-// EveryLeaf fails closed: it returns false for a nil err, and for a tree
-// deeper than a fixed bound (64 levels) it returns false without calling
-// ok on the part it did not reach. ok is called at most once per leaf, in
+// EveryLeaf fails closed: it returns false for a nil err and for a typed-nil
+// *Error anywhere in the tree, and for a tree deeper than 64 levels or with
+// more than 4096 nodes it returns false without calling ok on the part it
+// did not reach. ok is called at most once per leaf, in
 // pre-order, and not after it has returned false.
 //
 // Use it to classify an error by what it ultimately consists of:
@@ -64,21 +77,25 @@ func firstBranchWrap(err error, depth int) *Error {
 //	    return errors.Is(leaf, context.Canceled)
 //	})
 func EveryLeaf(err error, ok func(leaf error) bool) bool {
-	if err == nil {
+	budget := maxNodes
+
+	return err != nil && everyLeaf(err, ok, 0, &budget)
+}
+
+func everyLeaf(err error, accept func(error) bool, depth int, budget *int) bool {
+	*budget--
+	if depth >= maxDepth || *budget < 0 {
 		return false
 	}
 
-	return everyLeaf(err, ok, 0)
-}
-
-func everyLeaf(err error, accept func(error) bool, depth int) bool {
-	if depth >= maxDepth {
+	typed, isWrap := err.(*Error) //nolint:errorlint
+	if isWrap && typed == nil {
 		return false
 	}
 
 	many, one := children(err)
 	if one != nil {
-		return everyLeaf(one, accept, depth+1)
+		return everyLeaf(one, accept, depth+1, budget)
 	}
 
 	count := 0
@@ -90,7 +107,7 @@ func everyLeaf(err error, accept func(error) bool, depth int) bool {
 
 		count++
 
-		if !everyLeaf(child, accept, depth+1) {
+		if !everyLeaf(child, accept, depth+1, budget) {
 			return false
 		}
 	}
