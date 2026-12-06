@@ -1,3 +1,4 @@
+//nolint:testpackage // builds Error values through the unexported err field and measures the unexported render chain
 package werr
 
 import (

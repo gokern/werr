@@ -1,3 +1,4 @@
+//nolint:testpackage // exercises the unexported size estimators and the active formatter state
 package werr
 
 import (

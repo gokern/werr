@@ -34,10 +34,6 @@ linters:
     - gomodguard # Deprecated, replaced by gomodguard_v2.
     - exhaustruct # Deprecated, replaced by exhaustruct_v5.
     - err113
-    # White-box tests are intentional (see CLAUDE.md "Test layout"): black-box
-    # tests live in *_test.go with package werr_test, white-box tests share the
-    # package to exercise unexported helpers.
-    - testpackage
     # Many tests deliberately mutate global state (formatter, allocation
     # baselines, PC capture) and cannot be run in parallel safely.
     - paralleltest
@@ -90,6 +86,8 @@ linters:
         - name: increment-decrement
         - name: indent-error-flow
         - name: package-comments
+        - name: package-directory-mismatch
+        - name: package-naming
         - name: range
         - name: receiver-naming
           arguments:
@@ -100,6 +98,7 @@ linters:
         - name: unexported-return
         - name: unreachable-code
         - name: unused-parameter
+        - name: unused-receiver
         - name: var-declaration
         - name: var-naming
           arguments:

@@ -1,3 +1,4 @@
+//nolint:testpackage // exercises the unexported Split helper on its own
 package funcname
 
 import (

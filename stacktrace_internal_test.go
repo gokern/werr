@@ -1,3 +1,4 @@
+//nolint:testpackage // exercises the unexported stack capture and frame trimming
 package werr
 
 import (
