@@ -1,3 +1,4 @@
+//nolint:testpackage // builds Error values through the unexported err field and checks the Error struct layout
 package werr
 
 import (

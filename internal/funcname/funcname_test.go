@@ -1,10 +1,12 @@
-package funcname
+package funcname_test
 
 import (
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/gokern/werr/v2/internal/funcname"
 )
 
 // testPkg is the sample module path shared by every module-scoped case below.
@@ -48,7 +50,7 @@ func TestSplit(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			pkg, fn := Split(tc.in)
+			pkg, fn := funcname.Split(tc.in)
 			require.Equal(t, tc.wantPkg, pkg)
 			require.Equal(t, tc.wantFn, fn)
 		})
@@ -67,7 +69,7 @@ func FuzzSplit(f *testing.F) {
 	f.Add("\x00")
 
 	f.Fuzz(func(t *testing.T, str string) {
-		pkg, fn := Split(str)
+		pkg, fn := funcname.Split(str)
 
 		require.True(t, strings.Contains(str, fn) || str == fn,
 			"fn must be a substring of input: in=%q pkg=%q fn=%q", str, pkg, fn)

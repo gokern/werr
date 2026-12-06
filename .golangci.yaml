@@ -34,10 +34,6 @@ linters:
     - gomodguard # Deprecated, replaced by gomodguard_v2.
     - exhaustruct # Deprecated, replaced by exhaustruct_v5.
     - err113
-    # White-box tests are intentional (see CLAUDE.md "Test layout"): black-box
-    # tests live in *_test.go with package werr_test, white-box tests share the
-    # package to exercise unexported helpers.
-    - testpackage
     # Many tests deliberately mutate global state (formatter, allocation
     # baselines, PC capture) and cannot be run in parallel safely.
     - paralleltest
@@ -73,6 +69,46 @@ linters:
       # Default 120 is too tight for godoc example lines (which cannot be wrapped
       # without breaking the rendered docs).
       line-length: 130
+    revive:
+      # The revive defaults, with the two naming rules tightened: a receiver is
+      # one or two letters, and initialisms keep one case.
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: empty-block
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: exported
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: package-comments
+        - name: package-directory-mismatch
+        - name: package-naming
+        - name: range
+        - name: receiver-naming
+          arguments:
+            - maxLength: 2
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unreachable-code
+        - name: unused-parameter
+        - name: unused-receiver
+        - name: var-declaration
+        - name: var-naming
+          arguments:
+            - []
+            - ["VM", "CORS"]
+    testpackage:
+      # A test file in the package under test is a sanctioned form only as
+      # export_test.go, or under a `//nolint:testpackage` that names the
+      # unexported subject.
+      skip-regexp: '(^|/)export_test\.go$'
     varnamelen:
       ignore-names:
         - fn
