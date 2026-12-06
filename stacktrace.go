@@ -6,8 +6,12 @@ package werr
 // into runtime.CallersFrames or any APM SDK that consumes []uintptr
 // (Sentry, OpenTelemetry, Datadog).
 //
-// Like [Walk], iteration stops at the first non-werr link, so chains that
-// cross fmt.Errorf or errors.Join lose everything past the boundary.
+// Like [Walk], iteration stops at the first link that holds no werr.Error,
+// so chains that cross fmt.Errorf("%w", werrErr) lose everything past the
+// boundary. A multi-error link (errors.Join, fmt.Errorf with several %w)
+// below a werr frame is followed into its first branch, in pre-order, that
+// holds a *werr.Error; the other branches contribute no frames. A
+// multi-error at the head of err is not followed.
 // Frames with pc == 0 are dropped, not zero-padded.
 //
 // Callers reports only what werr captured itself. A recovered panic carries a
@@ -22,8 +26,6 @@ package werr
 // walk: we break before dereferencing. Real wrap chains never produce
 // typed-nil interior links, but reflection callers like sentry-go can
 // hand us a typed-nil receiver, and the same check covers both.
-//
-//nolint:cyclop // two-pass walk with bounds-guard; extracting a helper would split the chain logic with no real benefit.
 func Callers(err error) []uintptr {
 	// Two-pass on purpose: count first to size the slice exactly, then
 	// fill from the tail so outermost-first chain order flips into
@@ -34,18 +36,11 @@ func Callers(err error) []uintptr {
 	// expensive" argument doesn't actually apply.
 	n := 0
 
-	cur := err
-	for {
-		we, ok := cur.(*Error) //nolint:errorlint
-		if !ok || we == nil {
-			break
-		}
-
+	we, _ := err.(*Error) //nolint:errorlint
+	for ; we != nil; we = nextWrap(we.err) {
 		if we.pc != 0 {
 			n++
 		}
-
-		cur = we.err
 	}
 
 	if n == 0 {
@@ -55,19 +50,12 @@ func Callers(err error) []uintptr {
 	pcs := make([]uintptr, n)
 	i := n - 1
 
-	cur = err
-	for {
-		we, ok := cur.(*Error) //nolint:errorlint
-		if !ok || we == nil {
-			break
-		}
-
+	we, _ = err.(*Error) //nolint:errorlint
+	for ; we != nil; we = nextWrap(we.err) {
 		if we.pc != 0 && i >= 0 {
 			pcs[i] = we.pc
 			i--
 		}
-
-		cur = we.err
 	}
 
 	return pcs

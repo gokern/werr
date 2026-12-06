@@ -23,6 +23,15 @@
 //   - From a `*werr.Error` directly: [Error.Message], [Error.FuncName],
 //     [Error.File], [Error.Line], [Error.PC].
 //
+// # Joined errors
+//
+// [Walk], [Frames], [Callers] and [Error.StackTrace] follow errors.Join (and
+// fmt.Errorf with several %w) below a werr frame into the first branch, in
+// pre-order, that holds a *werr.Error. A classification joined with its cause,
+// werr.Wrap(errors.Join(errSentinel, cause)), therefore keeps the frames of
+// cause. [EveryLeaf] checks that every leaf of an error tree satisfies a
+// predicate, for example "nothing but context cancellation".
+//
 // # Stripping werr layers
 //
 //   - [Strip] removes one werr layer.

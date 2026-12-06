@@ -211,10 +211,11 @@ func TestInterop_errorsJoin(t *testing.T) {
 		require.ErrorIs(t, wrapped, io.EOF)
 	})
 
-	t.Run("Walk stops at Join because Join is not a werr.Error", func(t *testing.T) {
+	t.Run("Walk follows Join into the first branch holding a werr.Error", func(t *testing.T) {
 		t.Parallel()
 
-		joined := errors.Join(werr.Wrap(errors.New("a")), werr.Wrap(errors.New("b")))
+		leafA := errors.New("a")
+		joined := errors.Join(werr.Wrap(leafA), werr.Wrap(errors.New("b")))
 		wrapped := werr.Wrap(joined)
 
 		count := 0
@@ -224,8 +225,8 @@ func TestInterop_errorsJoin(t *testing.T) {
 			return true
 		})
 
-		require.Equal(t, 1, count, "Walk visits the outer werr layer, then stops at Join")
-		require.Same(t, joined, root)
+		require.Equal(t, 2, count, "outer layer, then the first joined branch only")
+		require.Same(t, leafA, root)
 	})
 }
 
