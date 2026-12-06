@@ -25,16 +25,16 @@ const (
 
 //nolint:gochecknoglobals
 var (
-	_formatter atomic.Pointer[FormatFn]
-	_kind      atomic.Int32
+	activeFormatter atomic.Pointer[FormatFn]
+	activeKind      atomic.Int32
 )
 
 //nolint:gochecknoinits
 func init() {
 	var fn FormatFn = PrettyFormatter
 
-	_formatter.Store(&fn)
-	_kind.Store(int32(kindPretty))
+	activeFormatter.Store(&fn)
+	activeKind.Store(int32(kindPretty))
 }
 
 // SetPrettyFormatter selects [PrettyFormatter] as the global formatter.
@@ -43,12 +43,12 @@ func init() {
 //
 // Process-global. Library code must not call it; use [Pretty] instead.
 func SetPrettyFormatter() {
-	// _formatter is intentionally not updated. The fast path in Error.Error
-	// dispatches by _kind alone and never reads _formatter under kindPretty,
+	// activeFormatter is intentionally not updated. The fast path in Error.Error
+	// dispatches by activeKind alone and never reads activeFormatter under kindPretty,
 	// so any prior custom value sits dormant. Touching it here would require
 	// a fresh heap allocation (FormatFn pointer), which is the cost
 	// SetFormatter pays and SetPrettyFormatter exists to avoid.
-	_kind.Store(int32(kindPretty))
+	activeKind.Store(int32(kindPretty))
 }
 
 // SetOneLineFormatter selects [OneLineFormatter] as the global formatter.
@@ -57,8 +57,8 @@ func SetPrettyFormatter() {
 //
 // Process-global. Library code must not call it; use [OneLine] instead.
 func SetOneLineFormatter() {
-	// See SetPrettyFormatter for why _formatter is left untouched.
-	_kind.Store(int32(kindOneLine))
+	// See SetPrettyFormatter for why activeFormatter is left untouched.
+	activeKind.Store(int32(kindOneLine))
 }
 
 // SetFormatter installs a custom [FormatFn] for [Error.Error]. The install
@@ -75,8 +75,8 @@ func SetFormatter(fn FormatFn) {
 		return
 	}
 
-	_formatter.Store(&fn)
-	_kind.Store(int32(kindCustom))
+	activeFormatter.Store(&fn)
+	activeKind.Store(int32(kindCustom))
 }
 
 // Pretty renders err with [PrettyFormatter] without touching the global

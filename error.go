@@ -21,10 +21,10 @@ type Error struct {
 }
 
 //nolint:gochecknoglobals,mnd
-var _arena = arena.New[Error](1024)
+var errorArena = arena.New[Error](1024)
 
 func newError(err error, msg string, pc uintptr) error {
-	e := _arena.Take()
+	e := errorArena.Take()
 	e.pc = pc
 	e.err = err
 	e.msg = msg
@@ -37,7 +37,7 @@ func newError(err error, msg string, pc uintptr) error {
 // in the chain, is passed to the formatter alongside the collected
 // werr-frames.
 func (e *Error) Error() string {
-	kind := formatterKind(_kind.Load())
+	kind := formatterKind(activeKind.Load())
 	if kind == kindCustom {
 		return errorCustom(e)
 	}
@@ -181,5 +181,5 @@ func errorCustom(we *Error) string {
 		cur = we.err
 	}
 
-	return (*_formatter.Load())(frames, cur)
+	return (*activeFormatter.Load())(frames, cur)
 }

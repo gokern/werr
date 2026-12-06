@@ -163,7 +163,7 @@ func TestSetFormatter_concurrent(t *testing.T) {
 	wg.Wait()
 }
 
-// SetOneLineFormatter writes only _kind, leaving _formatter stale —
+// SetOneLineFormatter writes only activeKind, leaving activeFormatter stale —
 // distinct write pattern from SetFormatter, so race it explicitly.
 func TestSetOneLineFormatter_concurrent(t *testing.T) {
 	t.Cleanup(SetPrettyFormatter)
