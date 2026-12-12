@@ -36,56 +36,39 @@ func frameOf(err *Error) Frame {
 
 // Walk iterates the werr-frames in err's chain, outermost to innermost,
 // invoking fn for each. Iteration stops when fn returns false or when the
-// next link holds no werr.Error.
-//
-// Below a werr frame the walk follows a multi-error link
-// (errors.Join, fmt.Errorf with several %w) into the first branch, in
-// pre-order, that holds a *werr.Error, so
-// werr.Wrap(errors.Join(sentinel, cause)) still reaches the frames of cause.
-// Other branches are not visited. A multi-error at the head of err is not
-// followed: the walk starts at a werr.Error.
+// next link is not a werr.Error.
 //
 // The return value depends on how iteration ended:
 //
-//   - Ran to completion: returns the leaf (the first non-werr error on
-//     the followed path, the "root cause" being wrapped). When Walk followed
-//     a multi-error into a branch, the leaf is the end of that branch, not
-//     the multi-error. When the last frame wraps a multi-error with no
-//     werr.Error in any branch, that multi-error is the leaf.
+//   - Ran to completion: returns the leaf (the first non-werr error in
+//     the chain, the "root cause" being wrapped).
 //   - Stopped early (fn returned false): returns the error directly under
 //     the frame fn rejected. That error may itself still be a *werr.Error.
 //
-// To always get the leaf, keep returning true. [StripAll] is not equivalent
-// below a multi-error: it stops at the join, where Walk follows it.
+// To always get the leaf, keep returning true (or use [StripAll]).
 //
 // Walk performs no heap allocations. If err is nil, returns nil.
 //
 // For a range-over-func variant when the return value isn't needed, see
 // [Frames].
 func Walk(err error, fn func(Frame) bool) error {
-	we, ok := err.(*Error) //nolint:errorlint
-	if !ok {
-		return err
-	}
-
 	for {
+		we, ok := err.(*Error) //nolint:errorlint
+		if !ok {
+			return err
+		}
+
 		if !fn(frameOf(we)) {
 			return we.err
 		}
 
-		next := nextWrap(we.err)
-		if next == nil {
-			return we.err
-		}
-
-		we = next
+		err = we.err
 	}
 }
 
 // Frames returns an [iter.Seq] over the werr-frames in err's chain,
-// outermost to innermost, following the same path as [Walk]. The sequence
-// ends when no further werr.Error is reachable or when the consumer breaks
-// out of the range loop:
+// outermost to innermost. The sequence ends at the first non-werr error
+// or when the consumer breaks out of the range loop:
 //
 //	for f := range werr.Frames(err) {
 //	    log.Printf("wrap at %s:%d (%s)", f.File, f.Line, f.FuncName)
@@ -95,17 +78,17 @@ func Walk(err error, fn func(Frame) bool) error {
 // early termination.
 func Frames(err error) iter.Seq[Frame] {
 	return func(yield func(Frame) bool) {
-		we, ok := err.(*Error) //nolint:errorlint
-		if !ok {
-			return
-		}
+		for {
+			we, ok := err.(*Error) //nolint:errorlint
+			if !ok {
+				return
+			}
 
-		for we != nil {
 			if !yield(frameOf(we)) {
 				return
 			}
 
-			we = nextWrap(we.err)
+			err = we.err
 		}
 	}
 }
