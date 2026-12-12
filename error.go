@@ -143,7 +143,7 @@ func (e *Error) PC() uintptr {
 // The signature is `[]uintptr` and not a named slice type on purpose.
 // Consumers match this method by name and read the reflect.Kind of the
 // elements, so `[]uintptr` and pkg/errors' `[]Frame` both work; there is
-// no interface to conform to. CLAUDE.md has the survey behind that.
+// no interface to conform to.
 //
 // Iteration stops at the first non-werr link, just like [Walk] and
 // [Callers]. Wrapping a werr error with fmt.Errorf("%w", werrErr) hides
