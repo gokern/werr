@@ -350,9 +350,9 @@ func FuzzOneLine(f *testing.F) {
 // The single render allocation must not grow with the depth of the checkout.
 // Both estimates used to reserve len(f.File) while the writers emit
 // path.Base(f.File), so identical output cost 2304 B/op from one tree and
-// 2688 B/op from another twenty characters deeper — and the numbers quoted in
-// CLAUDE.md were only reproducible on a path of the same length as the one
-// they were measured on.
+// 2688 B/op from another twenty characters deeper, so allocation figures were
+// only reproducible on a path of the same length as the one they were measured
+// on.
 //
 // Not parallel: AllocsPerRun panics if it is.
 func TestFormatEstimates_doNotScaleWithCheckoutDepth(t *testing.T) {
