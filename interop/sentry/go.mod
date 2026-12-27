@@ -3,8 +3,8 @@ module github.com/gokern/werr/interop/sentry
 go 1.26.0
 
 require (
-	github.com/getsentry/sentry-go v0.50.0
-	github.com/gokern/panics v1.0.0
+	github.com/getsentry/sentry-go v0.50.1
+	github.com/gokern/panics v1.1.0
 	github.com/stretchr/testify v1.12.1
 )
 
